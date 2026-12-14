@@ -1,0 +1,18 @@
+version: '1.0'
+loan_limits:
+  min_amount: 1000
+  max_amount: 50000
+  min_term_months: 6
+  max_term_months: 60
+pricing:
+  annual_rate: 0.14
+  stress_buffer: 0.03
+decline:
+  max_dti: 0.50
+  min_surplus: 0
+  employment: [unemployed]
+refer:
+  dti_above: 0.35
+  surplus_below: 300
+  employment: [casual, self_employed]
+  amount_above: 25000
