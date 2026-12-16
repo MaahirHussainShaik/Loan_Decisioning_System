@@ -2,7 +2,6 @@
 
 An end-to-end demo of a digital lending workflow: online application, automated workflow, configurable rules-based decision (approve / decline / refer), audit storage, notifications and a reporting dashboard.
 
-> **Disclaimer:** This is a portfolio project using synthetic data only. It is not a real credit product and does not constitute credit advice.
 
 *(Add a screenshot or GIF of the dashboard here once built.)*
 
@@ -94,16 +93,91 @@ Each decision returns and stores:
 To change policy, edit `config/rules.yaml` and increment `version`. The API reloads the file on every request, so changes apply immediately, and each stored decision records the version used.
 
 ## 2. Architecture
-*(Add the flow diagram and a short description. See Section 1 of your build guide.)*
 
+Applicants complete an n8n form. n8n maps the fields and posts JSON to a FastAPI service, which runs a configurable rules engine, stores the application and decision in SQLite, and returns the result. n8n then branches on the decision to send emails (and an assessor alert for referrals). A Streamlit dashboard reads the database.
+
+| Component | Tool | Purpose |
+|-----------|------|---------|
+| Intake and workflow | n8n (Docker) | Form, routing, notifications |
+| Decision API | FastAPI, Pydantic | Validation and decision endpoint |
+| Rules engine | Python, YAML | Configurable approve / decline / refer logic |
+| Storage | SQLite | Applications and decisions, with audit data |
+| Reporting | Streamlit, pandas | Approval rates and referral reasons |
+| Testing | pytest | Unit and API tests |
 ## 3. How to run
-*(Setup commands, how to start the API, n8n, and the dashboard, and how to import the workflow JSON.)*
+```
+git clone <your-repo-url>
+cd Loan_Decisioning_System
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+pytest
+python seed_data.py             # optional: 100 synthetic applications
+uvicorn main:app --reload --host 0.0.0.0
+streamlit run dashboard.py      # in a second terminal
+```
+**n8n:**
+```
+docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
+```
+Open http://localhost:5678, import `workflows/loan_decisioning.json`, and add your own email (SMTP) credentials. I used Mailtrap's sandbox. The HTTP Request node calls `http://host.docker.internal:8000/decision`.
+
 
 ## 4. Test scenarios
-*(Table of scenarios, expected results and actual results.)*
+Run `pytest`. All tests pass. Key scenarios:
+
+| Scenario | Expected | Result |
+|----------|----------|--------|
+| Clean application | Approve | Pass |
+| Unemployed | Decline | Pass |
+| Casual worker, otherwise strong | Refer | Pass |
+| High DTI | Decline | Pass |
+| Borderline DTI | Refer | Pass |
+| Loan above product maximum | Decline | Pass |
+| Large loan, strong income | Refer | Pass |
+| Negative surplus | Decline | Pass |
+| Thin surplus | Refer | Pass |
+| Term too short | Decline | Pass |
+| Invalid input via API | 422 rejected | Pass |
+| Config change flips a decision | Different outcome | Pass |
 
 ## 5. Process map
-*(Before and after diagram, pain points addressed.)*
+
+### Before: manual process
+```mermaid
+flowchart LR
+  A[Customer emails or phones] --> B[Staff re-key details into spreadsheet]
+  B --> C[Manual affordability calculation]
+  C --> D[Manager reviews every case]
+  D --> E[Decision letter written by hand]
+```
+
+### After: automated process
+```mermaid
+flowchart LR
+  A[Applicant submits online form] --> B[n8n workflow]
+  B --> C[Map and validate fields]
+  C --> D[FastAPI /decision]
+  D --> E[Rules engine<br/>config/rules.yaml]
+  E --> F[(SQLite audit store)]
+  E --> G{Decision}
+  G -->|Approve| H[Approval email]
+  G -->|Decline| I[Decline email]
+  G -->|Refer| J[Applicant email and assessor alert]
+  F --> K[Streamlit dashboard]
+```
+
+### Pain points addressed
+| Pain point | How the system addresses it |
+|------------|-----------------------------|
+| Slow turnaround | Decision in seconds, 24/7 intake |
+| Inconsistent decisions | Same rules applied to every application |
+| Data entry errors | Validated form feeds the API directly |
+| No audit trail | Every decision stored with reasons and rules version |
+| Assessor time wasted | Only referred cases reach a human |
 
 ## 6. Limitations and next steps
-*(Summarise 1.8 and add ideas such as AI document extraction, authentication, deployment.)*
+- Self-declared, unverified income and expenses; no bureau, identity, fraud or open banking checks
+- Single interest rate and illustrative thresholds, not calibrated on real data
+- No authentication on the API; local deployment only
+- Next steps: extract income from payslips or bank statements using an AI model (building on my R&D project), API authentication, Docker Compose to start everything with one command, rules versioning
