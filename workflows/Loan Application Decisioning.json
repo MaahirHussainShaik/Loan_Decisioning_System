@@ -1,0 +1,490 @@
+{
+  "name": "Loan Application Decisioning",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Personal Loan Application",
+        "formDescription": "Demo lender. Synthetic data only",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Monthly income",
+              "fieldType": "number",
+              "placeholder": "After Tax",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Monthly expenses",
+              "fieldType": "number",
+              "placeholder": "excluding debt repayments",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Existing Monthly debt repayments",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Loan amount",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Term in months",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Employment status",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Full time"
+                  },
+                  {
+                    "option": "Part time"
+                  },
+                  {
+                    "option": "Casual"
+                  },
+                  {
+                    "option": "Self employed"
+                  },
+                  {
+                    "option": "Unemployed"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks, we have received your application. You will get an email shortly"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3222d169-7520-42e1-adb9-e18dced9a955",
+      "name": "On form submission",
+      "webhookId": "179b21d0-b3dd-48c9-8c0d-c42a1e1dd12e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9713ae37-33d2-465d-9afd-e6be05b3e508",
+              "name": "=applicant_name",
+              "value": "={{ $json['Full name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "f4e755c7-ce9a-4156-8404-84609de15477",
+              "name": "=email",
+              "value": "={{ $json['Email'] }}",
+              "type": "string"
+            },
+            {
+              "id": "62a5fa88-f82b-4bf1-ab9a-08c7af42619f",
+              "name": "=monthly_income",
+              "value": "={{ Number($json['Monthly income']) }}",
+              "type": "number"
+            },
+            {
+              "id": "6090bf68-8b24-4274-9261-3b27500d3ac6",
+              "name": "=monthly_expenses",
+              "value": "={{ Number($json['Monthly expenses']) }}",
+              "type": "number"
+            },
+            {
+              "id": "f3807ab4-68cf-46b5-bb92-15601beb10fa",
+              "name": "=existing_debt_repayments",
+              "value": "={{ Number($json['Existing monthly debt repayments'] || 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "edf086d6-3536-4946-aae5-f8a0efeafd91",
+              "name": "=loan_amount",
+              "value": "={{ Number($json['Loan amount']) }}",
+              "type": "number"
+            },
+            {
+              "id": "1df2ac4a-5cc2-4426-a843-5c89fdf36158",
+              "name": "=term_months",
+              "value": "={{ Number($json['Term in months']) }}",
+              "type": "number"
+            },
+            {
+              "id": "f8435a6d-f4be-4a88-8a64-e7c0a9fddd72",
+              "name": "=employment_status",
+              "value": "={{ $json['Employment status'].toLowerCase().replace(' ', '_') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "097e4abe-3377-4145-9c05-cdb84fadd49e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/decision",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"applicant_name\": \"{{ $json.applicant_name }}\",\n  \"email\": \"{{ $json.email }}\",\n  \"monthly_income\": {{ $json.monthly_income }},\n  \"monthly_expenses\": {{ $json.monthly_expenses }},\n  \"existing_debt_repayments\": {{ $json.existing_debt_repayments }},\n  \"loan_amount\": {{ $json.loan_amount }},\n  \"term_months\": {{ $json.term_months }},\n  \"employment_status\": \"{{ $json.employment_status }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        0
+      ],
+      "id": "1e00ceb9-e708-4828-9743-489c722f7ccf",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "=approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f952d055-8bfd-4a35-82bb-1187fc1aefe8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "fa2955cc-23cf-4169-bde0-9043409ab8b9",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "=decline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "decline"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a72d8599-e9d7-4844-b7ed-308ed218a060",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "refer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "refer"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "24b96db3-5725-45bc-8fd4-c57a3b9ccff0",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "fromEmail": "decisions@demo-lender.test",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Your loan application: next steps ",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.applicant_name }},\n\nGood news. Your application (reference #{{ $json.application_id }}) has been approved in principle.\n\nEstimated monthly repayment: ${{ $json.metrics.repayment }}\n\nOur team will contact you shortly with the next steps.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        -96
+      ],
+      "id": "6f432027-354d-40fd-bedc-c13f02bdefff",
+      "name": "Send Approve Email",
+      "webhookId": "a287e128-45cc-49a3-8a73-1bf63529e5ad",
+      "credentials": {
+        "smtp": {
+          "id": "0UNvsGAUhOj8XbN7",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "decisions@demo-lender.test",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Update on your loan application",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.applicant_name }},\n\nThank you for applying (reference #{{ $json.application_id }}). Unfortunately we are unable to approve your application at this time based on the information provided.\n\nIf your circumstances change, you are welcome to apply again.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        16
+      ],
+      "id": "afba0c24-e22b-4280-a856-d38c4e98cb4d",
+      "name": "Send decline Email",
+      "webhookId": "d1dade66-5334-4403-9b24-0712dd0ca5c8",
+      "credentials": {
+        "smtp": {
+          "id": "0UNvsGAUhOj8XbN7",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "decisions@demo-lender.test",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Your application is under review",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.applicant_name }},\n\nThanks for applying (reference #{{ $json.application_id }}). One of our assessors is reviewing your application and will be in touch within 2 business days.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        112
+      ],
+      "id": "68577f52-e09e-41a3-a932-88b864d63494",
+      "name": "Send Refer Application Email",
+      "webhookId": "6145c039-3fb6-468b-bf4b-39e863aee9b6",
+      "credentials": {
+        "smtp": {
+          "id": "0UNvsGAUhOj8XbN7",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "decisions@demo-lender.test",
+        "toEmail": "assessor@demo-lender.test",
+        "subject": "=Referred application #{{ $json.application_id }}",
+        "emailFormat": "text",
+        "text": "=Applicant: {{ $json.applicant_name }}\nReasons: {{ $json.reasons.join('; ') }}\nDTI: {{ ($json.metrics.dti * 100).toFixed(1) }}%\nSurplus (stressed): ${{ $json.metrics.surplus }}\nRepayment: ${{ $json.metrics.repayment }}\nRules version: {{ $json.rules_version }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        912,
+        304
+      ],
+      "id": "1be869ed-b665-4e0b-942c-ff490aed13e5",
+      "name": "Send Refer Assessor Alert Email",
+      "webhookId": "445c8b6f-32af-47ea-8edb-cf9486cdfbe8",
+      "credentials": {
+        "smtp": {
+          "id": "0UNvsGAUhOj8XbN7",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "decisions@demo-lender.test",
+        "toEmail": "mlsy6455@gmail.com",
+        "subject": "Decision API failed",
+        "emailFormat": "text",
+        "text": "=The decision API returned an error:\n{{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        512,
+        272
+      ],
+      "id": "8fbc78dc-08d1-41c3-b0ae-f833b893235c",
+      "name": "Send an Email",
+      "webhookId": "10c6146b-7d8f-4860-8a48-a7c53b873f5c",
+      "credentials": {
+        "smtp": {
+          "id": "0UNvsGAUhOj8XbN7",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send Approve Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send decline Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Refer Assessor Alert Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Refer Application Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approve Email": {
+      "main": [
+        []
+      ]
+    },
+    "Send decline Email": {
+      "main": [
+        []
+      ]
+    },
+    "Send Refer Assessor Alert Email": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2a650144-a459-4f4e-8125-d26190d45cfa",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "493510cf8e41b4078acd42bdb7f3136b31629f4d5523f5b619cbb7db061ab974"
+  },
+  "nodeGroups": [],
+  "id": "ukw1QMDKRdruolQZ",
+  "tags": []
+}
