@@ -2,9 +2,6 @@
 
 An end-to-end demo of a digital lending workflow: online application, automated workflow, configurable rules-based decision (approve / decline / refer), audit storage, notifications and a reporting dashboard.
 
-
-*(Add a screenshot or GIF of the dashboard here once built.)*
-
 ## 1. Lending Policy
 
 ### 1.1 Purpose and scope
@@ -176,7 +173,39 @@ flowchart LR
 | No audit trail | Every decision stored with reasons and rules version |
 | Assessor time wasted | Only referred cases reach a human |
 
-## 6. Limitations and next steps
+## 6. Screenshots
+
+### n8n Workflow & Execution
+
+**End-to-end n8n workflow** — Form trigger, field mapping, FastAPI `/decision` HTTP request (with error branch), decision switch, and Mailtrap email branches.
+![n8n workflow](docs/n8n_workflow.png)
+
+**Approved execution path** — Live execution trace showing green checkmarks along the `approve` branch from form submission through email dispatch.
+![n8n workflow greenlight path for approve](docs/n8n_approve_execution.png)
+
+### Automated Email Notifications (Mailtrap)
+
+**Approval notification** — Sent to the applicant with their reference ID and estimated monthly repayment.
+![Approval email](docs/email_approve.png)
+
+**Decline notification** — Polite, plain-language decline sent to the applicant without exposing internal policy thresholds.
+![Decline email](docs/email_decline.png)
+
+**Referral notification** — Automated email dispatched on the `refer` branch (note: Mailtrap's free sandbox rate/plan limit capped the parallel second email during testing, though both applicant and assessor email nodes are wired in the workflow).
+![Referral email](docs/email_refer.png)
+
+### Streamlit Reporting Dashboard
+
+**Overview metrics & employment breakdown** — Summary KPIs (total applications, approval rate, referred %, and declined count) alongside approval rates by employment status.
+![Dashboard overview and employment breakdown](docs/dashboard_1.png)
+
+**Decision drivers** — Top reasons triggering decline or referral outcomes across processed applications.
+![Dashboard top reasons for decline or referral](docs/dashboard_2.png)
+
+**Audit log** — Recent applications table displaying recorded decisions, calculated metrics, reasons, and policy rules versions.
+![Dashboard recent applications table](docs/dashboard_3.png)
+
+## 7. Limitations and next steps
 - Self-declared, unverified income and expenses; no bureau, identity, fraud or open banking checks
 - Single interest rate and illustrative thresholds, not calibrated on real data
 - No authentication on the API; local deployment only
