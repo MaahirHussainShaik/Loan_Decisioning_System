@@ -178,32 +178,32 @@ flowchart LR
 ### n8n Workflow & Execution
 
 **End-to-end n8n workflow** — Form trigger, field mapping, FastAPI `/decision` HTTP request (with error branch), decision switch, and Mailtrap email branches.
-![n8n workflow](docs/n8n_workflow.png)
+![n8n workflow](n8n_workflow.png)
 
 **Approved execution path** — Live execution trace showing green checkmarks along the `approve` branch from form submission through email dispatch.
-![n8n workflow greenlight path for approve](docs/n8n_approve_execution.png)
+![n8n workflow greenlight path for approve](n8n_workflow_approve.png)
 
 ### Automated Email Notifications (Mailtrap)
 
 **Approval notification** — Sent to the applicant with their reference ID and estimated monthly repayment.
-![Approval email](docs/email_approve.png)
+![Approval email](email_approve.png)
 
 **Decline notification** — Polite, plain-language decline sent to the applicant without exposing internal policy thresholds.
-![Decline email](docs/email_decline.png)
+![Decline email](email_decline.png)
 
 **Referral notification** — Automated email dispatched on the `refer` branch (note: Mailtrap's free sandbox rate/plan limit capped the parallel second email during testing, though both applicant and assessor email nodes are wired in the workflow).
-![Referral email](docs/email_refer.png)
+![Referral email](email_refer.png)
 
 ### Streamlit Reporting Dashboard
 
 **Overview metrics & employment breakdown** — Summary KPIs (total applications, approval rate, referred %, and declined count) alongside approval rates by employment status.
-![Dashboard overview and employment breakdown](docs/dashboard_1.png)
+![Dashboard overview and employment breakdown](dashboard_1.png)
 
 **Decision drivers** — Top reasons triggering decline or referral outcomes across processed applications.
-![Dashboard top reasons for decline or referral](docs/dashboard_2.png)
+![Dashboard top reasons for decline or referral](dashboard_2.png)
 
 **Audit log** — Recent applications table displaying recorded decisions, calculated metrics, reasons, and policy rules versions.
-![Dashboard recent applications table](docs/dashboard_3.png)
+![Dashboard recent applications table](dashboard_3.png)
 
 ## 7. Limitations and next steps
 - Self-declared, unverified income and expenses; no bureau, identity, fraud or open banking checks
