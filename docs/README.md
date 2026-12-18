@@ -2,6 +2,7 @@
 
 An end-to-end demo of a digital lending workflow: online application, automated workflow, configurable rules-based decision (approve / decline / refer), audit storage, notifications and a reporting dashboard.
 
+> 🎥 **[Watch the 4-minute walkthrough](https://www.loom.com/share/4d20582eccc04018aaa98f3391a56c5c)** covering the lending policy, architecture, n8n workflow and dashboard.
 ## 1. Lending Policy
 
 ### 1.1 Purpose and scope
